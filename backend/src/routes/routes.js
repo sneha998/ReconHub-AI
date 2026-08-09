@@ -1,49 +1,23 @@
 const express = require("express");
-
 const router = express.Router();
 
-const{
-  getPrograms,
-  createPrograms,
-  updatePrograms,
-  deletePrograms
-}=require("../controllers/programController")
+const authRoutes = require("./authRoutes");
+const programRoutes = require("./programRoutes");
+const targetRoutes = require("./targetRoutes");
+const reconRoutes = require("./reconRoutes");
+const findingRoutes = require("./findingRoutes");
+const dashboardRoutes = require("./dashboardRoutes");
+const activityRoutes = require("./activityRoutes");
+const reportRoutes = require("./reportRoutes");
 
-const {
-  generateReport,
-} = require("../controllers/reportController");
+// Mount main routers
+router.use("/auth", authRoutes);
+router.use("/programs", programRoutes);
+router.use("/targets", targetRoutes);
+router.use("/recon", reconRoutes);
+router.use("/findings", findingRoutes);
+router.use("/dashboard", dashboardRoutes);
+router.use("/activity", activityRoutes);
+router.use("/reports", reportRoutes);
 
-const{
-  sanitizeOutput
-} = require("../controllers/sanitizeController");
-
-router.get(
-  "/programs",
-  getPrograms
-);
-
-router.post(
-  "/programs",
-  createPrograms
-);
-router.put(
-  "/programs/:id",
-  updatePrograms
-);
-
-router.delete(
-  "/programs/:id",
-  deletePrograms
-);
-
-router.post(
-  "/report",
-  generateReport
-);
-
-router.post(
-  "/sanitize",
-  sanitizeOutput
-);
-
-module.exports=router;
+module.exports = router;

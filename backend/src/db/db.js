@@ -1,15 +1,15 @@
-const mongoose = require('mongoose')
+const mongoose = require('mongoose');
 
-mongoose.connect(process.env.MONGO_URL)
-
-const connectDB =async()=>{
-  try{
-    await mongoose.connect(process.env.MONGO_URL)
-    console.log('Connected to MongoDB')
+const connectDB = async () => {
+  try {
+    const connUri = process.env.MONGODB_URI || process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/reconhub';
+    await mongoose.connect(connUri);
+    console.log('Connected to MongoDB');
   } catch (error) {
-    console.error('Error connecting to MongoDB:', error)
-    process.exit(1)
+    console.error('Error connecting to MongoDB:', error);
+    // Graceful startup: print message but do not exit
+    console.log('Continuing server startup. MongoDB connection offline.');
   }
-}
+};
 
-module.exports = connectDB
+module.exports = connectDB;
