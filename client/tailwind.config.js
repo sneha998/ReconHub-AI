@@ -8,31 +8,20 @@ export default {
   theme: {
     extend: {
       colors: {
-        border: "hsl(240 5.9% 90%)",
-        input: "hsl(240 5.9% 90%)",
-        ring: "hsl(240 5.9% 10%)",
-        background: "hsl(240 10% 3.9%)",
-        foreground: "hsl(0 0% 98%)",
-        primary: {
-          DEFAULT: "#3b82f6",
-          foreground: "#ffffff",
-        },
-        destructive: {
-          DEFAULT: "#ef4444",
-          foreground: "#ffffff",
-        },
-        muted: {
-          DEFAULT: "#1f2937",
-          foreground: "#9ca3af",
-        },
-        accent: {
-          DEFAULT: "#10b981",
-          foreground: "#ffffff",
-        },
-        card: {
-          DEFAULT: "#111827",
-          foreground: "#f9fafb",
+        cyber: {
+          bg: "#030712",
+          card: "#090d16",
+          border: "#1e293b",
+          green: "#10b981",
+          cyan: "#06b6d4",
+          purple: "#a855f7",
+          text: "#f8fafc",
+          muted: "#64748b",
         }
+      },
+      boxShadow: {
+        cyber: "0 0 15px rgba(6, 182, 212, 0.15)",
+        cyberGreen: "0 0 15px rgba(16, 185, 129, 0.15)",
       }
     },
   },
