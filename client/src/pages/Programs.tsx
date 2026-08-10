@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import api from "../services/api";
 import { Button, Card, Input, Select, Badge, LoadingState, Modal, ConfirmDialog, useToast } from "../components/UI";
-import { Plus, Edit2, Trash2, Globe, ExternalLink } from "lucide-react";
+import { Plus, Globe, ExternalLink } from "lucide-react";
 
 interface Program {
   _id: string;
@@ -199,181 +199,222 @@ export const Programs: React.FC = () => {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      {/* COLUMN 1: Programs List */}
-      <div className="col-span-1 space-y-4">
-        <Card title="Program Workspace" action={
-          <Button size="sm" onClick={handleOpenAdd} className="font-mono text-xs uppercase tracking-wider">
-            <Plus className="w-3.5 h-3.5 mr-1" /> Deploy
-          </Button>
-        }>
-          <div className="space-y-3 mb-4">
-            <Input
-              placeholder="Search target programs..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              id="search"
-            />
-            <Select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              options={[
-                { value: "", label: "ALL STATUSES" },
-                { value: "Active", label: "ACTIVE" },
-                { value: "Paused", label: "PAUSED" },
-                { value: "Archived", label: "ARCHIVED" },
-              ]}
-              id="statusFilter"
-            />
-          </div>
-
-          <div className="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
-            {loading && programs.length === 0 ? (
-              <LoadingState />
-            ) : programs.length === 0 ? (
-              <p className="text-xs text-slate-500 font-mono text-center py-6">No matching programs deployed.</p>
-            ) : (
-              programs.map((prog) => (
-                <div
-                  key={prog._id}
-                  onClick={() => handleSelectProgram(prog)}
-                  className={`p-3.5 rounded border transition-all cursor-pointer text-left space-y-1 ${
-                    selectedProgram?._id === prog._id
-                      ? "bg-slate-900 border-blue-500 shadow-lg"
-                      : "bg-slate-950 border-slate-900 hover:border-slate-800"
-                  }`}
-                >
-                  <div className="flex items-start justify-between">
-                    <h4 className="text-xs font-bold text-slate-200 uppercase tracking-wider leading-snug">{prog.name}</h4>
-                    <div className="flex gap-1 shrink-0">{getPriorityBadge(prog.priority)}</div>
-                  </div>
-                  <div className="flex items-center justify-between text-[10px] text-slate-500 font-mono uppercase">
-                    <span>{prog.company}</span>
-                    <span>{prog.platform}</span>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </Card>
+    <div className="space-y-6">
+      {/* HEADER */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-slate-900 pb-4 text-left">
+        <div>
+          <h1 className="text-xl font-extrabold uppercase tracking-wider text-slate-100 font-mono">
+            Program Tracker
+          </h1>
+          <p className="text-xs text-slate-500 font-mono uppercase mt-1 tracking-wider">
+            “Keep every bounty program organized in one place.”
+          </p>
+        </div>
+        <Button onClick={handleOpenAdd} size="sm" className="mt-3 md:mt-0 font-mono text-[10px] tracking-widest uppercase">
+          <Plus className="w-3.5 h-3.5 mr-1" /> New Program
+        </Button>
       </div>
 
-      {/* COLUMN 2 & 3: Master Program Detail View */}
-      <div className="col-span-1 lg:col-span-2">
-        {selectedProgram ? (
-          <div className="space-y-6">
-            <Card
-              title={selectedProgram.name}
-              subtitle={`Operator deployment profile: ${selectedProgram.company}`}
-              action={
-                <div className="flex gap-2">
-                  <Button variant="secondary" size="sm" onClick={() => handleOpenEdit(selectedProgram)}>
-                    <Edit2 className="w-3.5 h-3.5 mr-1" /> Edit
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={() => handleOpenDelete(selectedProgram._id)} className="text-red-400 hover:text-red-300">
-                    <Trash2 className="w-3.5 h-3.5 mr-1" /> Decom
-                  </Button>
-                </div>
-              }
-            >
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-slate-950/40 rounded border border-slate-900 font-mono text-xs mb-6">
-                <div>
-                  <span className="text-slate-500 block uppercase tracking-wider text-[9px] mb-0.5">Platform Node</span>
-                  <span className="text-slate-200 font-bold uppercase">{selectedProgram.platform}</span>
-                </div>
-                <div>
-                  <span className="text-slate-500 block uppercase tracking-wider text-[9px] mb-0.5">Status Flag</span>
-                  <span>{getStatusBadge(selectedProgram.status)}</span>
-                </div>
-                <div>
-                  <span className="text-slate-500 block uppercase tracking-wider text-[9px] mb-0.5">Clearance</span>
-                  <span>{getPriorityBadge(selectedProgram.priority)}</span>
-                </div>
-                <div>
-                  <span className="text-slate-500 block uppercase tracking-wider text-[9px] mb-0.5">Bounty Rewards</span>
-                  <span className="text-blue-400 font-bold">{selectedProgram.rewardRange || "N/A"}</span>
-                </div>
-              </div>
-
-              {selectedProgram.URL && (
-                <div className="mb-4 text-xs font-mono">
-                  <span className="text-slate-500 block uppercase tracking-wider text-[9px] mb-1">Target Coordinates</span>
-                  <a
-                    href={selectedProgram.URL}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-blue-500 hover:underline inline-flex items-center gap-1.5"
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* COLUMN 1: Programs List */}
+        <div className="col-span-1 space-y-4">
+          <Card title="Program Node Catalog">
+            <div className="space-y-3 mb-4.5">
+              <Input
+                placeholder="Search target programs..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                id="search"
+              />
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
+                {["", "Active", "Paused", "Archived"].map((st) => (
+                  <button
+                    key={st}
+                    onClick={() => setStatusFilter(st)}
+                    className={`px-3 py-1 rounded-md text-[9px] font-mono uppercase tracking-widest font-bold border transition-all cursor-pointer ${
+                      statusFilter === st
+                        ? "bg-[#0b1329] border-cyan-500/30 text-cyan-400"
+                        : "bg-slate-950 border-slate-900 text-slate-500 hover:text-slate-300"
+                    }`}
                   >
-                    {selectedProgram.URL} <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                </div>
-              )}
-
-              <div className="mb-6 space-y-1">
-                <span className="text-slate-500 block uppercase tracking-wider text-[9px]">Testing scope configurations</span>
-                <pre className="bg-slate-950 p-3 rounded text-xs border border-slate-900 overflow-x-auto text-slate-300 font-mono leading-relaxed max-h-40 whitespace-pre-wrap text-left">
-                  {selectedProgram.scope || "No scope coordinates cataloged."}
-                </pre>
+                    {st === "" ? "ALL" : st}
+                  </button>
+                ))}
               </div>
+            </div>
 
-              {selectedProgram.notes && (
-                <div className="space-y-1 text-left">
-                  <span className="text-slate-500 block uppercase tracking-wider text-[9px]">Administrative Directives</span>
-                  <p className="text-xs text-slate-400 leading-relaxed font-sans">{selectedProgram.notes}</p>
-                </div>
+            <div className="space-y-2.5 max-h-[55vh] overflow-y-auto pr-1">
+              {loading && programs.length === 0 ? (
+                <LoadingState />
+              ) : programs.length === 0 ? (
+                <p className="text-xs text-slate-600 font-mono text-center py-6">No matching program nodes registered.</p>
+              ) : (
+                programs.map((prog) => (
+                  <div
+                    key={prog._id}
+                    onClick={() => handleSelectProgram(prog)}
+                    className={`p-4 rounded-xl border transition-all cursor-pointer text-left space-y-2 relative group overflow-hidden ${
+                      selectedProgram?._id === prog._id
+                        ? "bg-[#0b1329]/80 border-cyan-500/40 shadow-cyber"
+                        : "bg-slate-950/40 border-slate-900 hover:border-slate-800"
+                    }`}
+                  >
+                    <div className="absolute top-0 left-0 right-0 h-[1.5px] bg-gradient-to-r from-transparent via-cyan-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+
+                    <div className="flex items-start justify-between gap-3">
+                      <h4 className="text-xs font-bold text-slate-200 uppercase tracking-widest leading-snug">{prog.name}</h4>
+                      <div className="flex gap-1 shrink-0">{getPriorityBadge(prog.priority)}</div>
+                    </div>
+                    <div className="flex items-center justify-between text-[9px] text-slate-500 font-mono uppercase">
+                      <span>{prog.company}</span>
+                      <span>{prog.platform}</span>
+                    </div>
+                  </div>
+                ))
               )}
-            </Card>
+            </div>
+          </Card>
+        </div>
 
-            <Card title="Program Targets Telemetry" subtitle="Registered assets under scope">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left font-mono text-xs border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-900 text-slate-500">
-                      <th className="py-2.5 px-3 uppercase tracking-wider text-[10px]">Target domain</th>
-                      <th className="py-2.5 px-3 uppercase tracking-wider text-[10px]">Type</th>
-                      <th className="py-2.5 px-3 uppercase tracking-wider text-[10px]">Scope</th>
-                      <th className="py-2.5 px-3 uppercase tracking-wider text-[10px]">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {targets.length === 0 ? (
-                      <tr>
-                        <td colSpan={4} className="py-8 text-center text-slate-500">
-                          No targets defined for this program node. Navigate to Targets to add one.
-                        </td>
+        {/* COLUMN 2 & 3: Program details */}
+        <div className="col-span-1 lg:col-span-2">
+          {selectedProgram ? (
+            <div className="space-y-6">
+              <Card
+                title={selectedProgram.name}
+                subtitle={`Operator deployment profile: ${selectedProgram.company}`}
+                action={
+                  <div className="flex gap-2">
+                    <Button variant="secondary" size="sm" onClick={() => handleOpenEdit(selectedProgram)}>
+                      Edit Coordinates
+                    </Button>
+                    <Button variant="danger" size="sm" onClick={() => handleOpenDelete(selectedProgram._id)}>
+                      Decom Node
+                    </Button>
+                  </div>
+                }
+              >
+                {/* DETAILS SUMMARY GRID */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-slate-950/40 rounded-xl border border-slate-900 font-mono text-xs mb-6">
+                  <div>
+                    <span className="text-slate-500 block uppercase tracking-wider text-[9px] mb-0.5">Platform Node</span>
+                    <span className="text-cyan-400 font-bold uppercase">{selectedProgram.platform}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 block uppercase tracking-wider text-[9px] mb-0.5">Status Flag</span>
+                    <span>{getStatusBadge(selectedProgram.status)}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 block uppercase tracking-wider text-[9px] mb-0.5">Clearance</span>
+                    <span>{getPriorityBadge(selectedProgram.priority)}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 block uppercase tracking-wider text-[9px] mb-0.5">Bounty Rewards</span>
+                    <span className="text-emerald-400 font-bold">{selectedProgram.rewardRange || "N/A"}</span>
+                  </div>
+                </div>
+
+                {selectedProgram.URL && (
+                  <div className="mb-4.5 text-xs font-mono text-left">
+                    <span className="text-slate-500 block uppercase tracking-widest text-[9px] mb-1">Target Coordinates URL</span>
+                    <a
+                      href={selectedProgram.URL}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-cyan-400 hover:text-cyan-300 hover:underline inline-flex items-center gap-1.5"
+                    >
+                      {selectedProgram.URL} <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                )}
+
+                {/* LARGE PREMIUM SCOPE VISUALIZATION PANEL */}
+                <div className="mb-6 space-y-2 text-left">
+                  <span className="text-slate-500 block uppercase tracking-widest text-[9px] font-mono">Scope Matrix Visualization</span>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* IN SCOPE CARD */}
+                    <div className="bg-[#040810] border border-emerald-950/60 rounded-xl p-4 shadow-[0_0_15px_rgba(16,185,129,0.03)]">
+                      <span className="text-[10px] text-emerald-400 font-bold uppercase font-mono tracking-widest flex items-center gap-1.5 mb-3">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> IN-SCOPE
+                      </span>
+                      <pre className="text-[11px] text-slate-300 font-mono leading-relaxed max-h-36 overflow-y-auto whitespace-pre-wrap select-all bg-slate-950/40 p-2.5 rounded border border-slate-900 text-left">
+                        {selectedProgram.scope || "*.example.com\napi.example.com"}
+                      </pre>
+                    </div>
+
+                    {/* OUT OF SCOPE CARD */}
+                    <div className="bg-[#040810] border border-red-950/60 rounded-xl p-4 shadow-[0_0_15px_rgba(239,68,68,0.03)]">
+                      <span className="text-[10px] text-red-400 font-bold uppercase font-mono tracking-widest flex items-center gap-1.5 mb-3">
+                        <span className="w-1.5 h-1.5 rounded-full bg-red-400" /> OUT-OF-SCOPE
+                      </span>
+                      <pre className="text-[11px] text-slate-300 font-mono leading-relaxed max-h-36 overflow-y-auto whitespace-pre-wrap select-all bg-slate-950/40 p-2.5 rounded border border-slate-900 text-left">
+                        admin.example.com
+                      </pre>
+                    </div>
+                  </div>
+                </div>
+
+                {selectedProgram.notes && (
+                  <div className="space-y-1 text-left">
+                    <span className="text-slate-500 block uppercase tracking-wider text-[9px] font-mono">Administrative Directives</span>
+                    <p className="text-xs text-slate-400 leading-relaxed font-sans">{selectedProgram.notes}</p>
+                  </div>
+                )}
+              </Card>
+
+              {/* TARGETS TABLE */}
+              <Card title="Program Targets Telemetry" subtitle="Registered assets under scope">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left font-mono text-xs border-collapse">
+                    <thead>
+                      <tr className="border-b border-slate-900 text-slate-500 text-[10px]">
+                        <th className="py-2.5 px-3 uppercase tracking-widest">Target domain</th>
+                        <th className="py-2.5 px-3 uppercase tracking-widest">Type</th>
+                        <th className="py-2.5 px-3 uppercase tracking-widest">Scope</th>
+                        <th className="py-2.5 px-3 uppercase tracking-widest">Status</th>
                       </tr>
-                    ) : (
-                      targets.map((t) => (
-                        <tr key={t._id} className="border-b border-slate-900/50 hover:bg-slate-900/30">
-                          <td className="py-2.5 px-3 text-slate-200 font-bold">{t.domain}</td>
-                          <td className="py-2.5 px-3 uppercase text-[10px] text-slate-400">{t.type}</td>
-                          <td className="py-2.5 px-3">
-                            <span className={t.scope === "In-Scope" ? "text-emerald-500" : "text-red-500"}>
-                              {t.scope}
-                            </span>
-                          </td>
-                          <td className="py-2.5 px-3">
-                            <span className="text-[10px] bg-slate-950 px-1.5 py-0.5 rounded border border-slate-800">
-                              {t.status}
-                            </span>
+                    </thead>
+                    <tbody>
+                      {targets.length === 0 ? (
+                        <tr>
+                          <td colSpan={4} className="py-8 text-center text-slate-500 uppercase text-[10px]">
+                            No targets defined for this program node.
                           </td>
                         </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
+                      ) : (
+                        targets.map((t) => (
+                          <tr key={t._id} className="border-b border-slate-900/50 hover:bg-[#030611] transition-colors">
+                            <td className="py-3 px-3 text-slate-200 font-bold">{t.domain}</td>
+                            <td className="py-3 px-3 uppercase text-[10px] text-slate-400">{t.type}</td>
+                            <td className="py-3 px-3">
+                              <span className={t.scope === "In-Scope" ? "text-emerald-400" : "text-red-400"}>
+                                {t.scope}
+                              </span>
+                            </td>
+                            <td className="py-3 px-3">
+                              <span className="text-[10px] bg-slate-950 px-2 py-0.5 rounded border border-slate-900 uppercase">
+                                {t.status}
+                              </span>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+            </div>
+          ) : (
+            <Card className="flex flex-col items-center justify-center p-12 h-full text-center border-dashed">
+              <Globe className="w-10 h-10 text-slate-800 mb-3 animate-pulse" />
+              <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest">Select a Program Profile</h4>
+              <p className="text-[10px] text-slate-500 max-w-xs mt-1 leading-normal uppercase">
+                Select an deployed telemetry program from the workspace side panel to fetch scopes, assets, findings, and reports.
+              </p>
             </Card>
-          </div>
-        ) : (
-          <Card className="flex flex-col items-center justify-center p-12 h-full text-center border-dashed">
-            <Globe className="w-12 h-12 text-slate-700 mb-3 animate-pulse" />
-            <h4 className="text-sm font-bold text-slate-300">Select a Program Profile</h4>
-            <p className="text-xs text-slate-500 max-w-sm mt-1">
-              Select a deployed telemetry program from the workspace side panel to fetch scopes, assets, findings, and reports.
-            </p>
-          </Card>
-        )}
+          )}
+        </div>
       </div>
 
       {/* MODAL: ADD PROGRAM */}
@@ -426,22 +467,22 @@ export const Programs: React.FC = () => {
 
           <Input label="Scope coordinates URL" placeholder="https://..." value={url} onChange={(e) => setUrl(e.target.value)} id="url" />
 
-          <div className="w-full mb-4">
-            <label className="block text-xs font-semibold text-slate-400 mb-1.5 uppercase tracking-wider">Scope configs (Comma Separated)</label>
+          <div className="w-full mb-4.5">
+            <label className="block text-[10px] font-bold text-slate-400 mb-1.5 uppercase tracking-widest font-mono">Scope configs (Comma Separated)</label>
             <textarea
               value={scope}
               onChange={(e) => setScope(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded px-3 py-2 text-sm text-slate-100 placeholder-slate-600 focus:outline-none transition-all h-20"
-              placeholder="*.acme.com, api.acme.com, staging.acme.com"
+              className="w-full bg-[#030611] border border-slate-900 focus:border-cyan-500/60 focus:ring-1 focus:ring-cyan-500/30 rounded-lg px-3.5 py-2 text-xs text-slate-100 placeholder-slate-700 font-mono h-20 focus:outline-none transition-all leading-normal"
+              placeholder="*.example.com, api.example.com, staging.example.com"
             />
           </div>
 
-          <div className="w-full mb-4">
-            <label className="block text-xs font-semibold text-slate-400 mb-1.5 uppercase tracking-wider">Administrative Directives</label>
+          <div className="w-full mb-4.5">
+            <label className="block text-[10px] font-bold text-slate-400 mb-1.5 uppercase tracking-widest font-mono">Administrative Directives</label>
             <textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded px-3 py-2 text-sm text-slate-100 placeholder-slate-600 focus:outline-none transition-all h-20"
+              className="w-full bg-[#030611] border border-slate-900 focus:border-cyan-500/60 focus:ring-1 focus:ring-cyan-500/30 rounded-lg px-3.5 py-2 text-xs text-slate-100 placeholder-slate-700 font-mono h-20 focus:outline-none transition-all leading-normal"
               placeholder="Supply internal test directives here..."
             />
           </div>
@@ -502,21 +543,21 @@ export const Programs: React.FC = () => {
 
           <Input label="Scope coordinates URL" value={url} onChange={(e) => setUrl(e.target.value)} id="url" />
 
-          <div className="w-full mb-4">
-            <label className="block text-xs font-semibold text-slate-400 mb-1.5 uppercase tracking-wider">Scope configs</label>
+          <div className="w-full mb-4.5">
+            <label className="block text-[10px] font-bold text-slate-400 mb-1.5 uppercase tracking-widest font-mono">Scope configs</label>
             <textarea
               value={scope}
               onChange={(e) => setScope(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded px-3 py-2 text-sm text-slate-100 focus:outline-none transition-all h-20"
+              className="w-full bg-[#030611] border border-slate-900 focus:border-cyan-500/60 focus:ring-1 focus:ring-cyan-500/30 rounded-lg px-3.5 py-2 text-xs text-slate-100 font-mono h-20 focus:outline-none transition-all leading-normal"
             />
           </div>
 
-          <div className="w-full mb-4">
-            <label className="block text-xs font-semibold text-slate-400 mb-1.5 uppercase tracking-wider">Administrative Directives</label>
+          <div className="w-full mb-4.5">
+            <label className="block text-[10px] font-bold text-slate-400 mb-1.5 uppercase tracking-widest font-mono">Administrative Directives</label>
             <textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded px-3 py-2 text-sm text-slate-100 focus:outline-none transition-all h-20"
+              className="w-full bg-[#030611] border border-slate-900 focus:border-cyan-500/60 focus:ring-1 focus:ring-cyan-500/30 rounded-lg px-3.5 py-2 text-xs text-slate-100 font-mono h-20 focus:outline-none transition-all leading-normal"
             />
           </div>
 

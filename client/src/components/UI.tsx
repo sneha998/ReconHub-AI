@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from "react";
 import { AlertTriangle, Loader2, X, CheckCircle, Info } from "lucide-react";
 
 // ==========================================
-// BUTTON
+// BUTTON (Rounded but not overly pill-shaped, premium SaaS look)
 // ==========================================
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "primary" | "secondary" | "danger" | "success" | "ghost" | "accent";
@@ -19,21 +19,21 @@ export const Button: React.FC<ButtonProps> = ({
   disabled,
   ...props
 }) => {
-  const baseStyle = "inline-flex items-center justify-center font-medium rounded transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-slate-900 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer";
+  const baseStyle = "inline-flex items-center justify-center font-semibold rounded-lg transition-all duration-150 focus:outline-none focus:ring-1 focus:ring-cyber-cyan disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer tracking-wide";
 
   const variants = {
-    primary: "bg-blue-600 hover:bg-blue-500 text-white focus:ring-blue-500 border border-transparent",
-    secondary: "bg-slate-900 hover:bg-slate-800 text-slate-100 border border-slate-800 focus:ring-slate-500",
-    danger: "bg-red-600 hover:bg-red-500 text-white focus:ring-red-500 border border-transparent",
-    success: "bg-emerald-600 hover:bg-emerald-500 text-white focus:ring-emerald-500 border border-transparent",
-    accent: "bg-teal-600 hover:bg-teal-500 text-white focus:ring-teal-500 border border-transparent",
-    ghost: "bg-transparent hover:bg-slate-800 text-slate-300 focus:ring-slate-500 border border-transparent",
+    primary: "bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold shadow-cyber hover:shadow-[0_0_20px_rgba(6,182,212,0.35)] border border-transparent",
+    secondary: "bg-[#0b1329] hover:bg-[#121c38] text-cyan-400 border border-cyan-950 hover:border-cyan-800/80 shadow-[0_0_15px_rgba(6,182,212,0.05)]",
+    danger: "bg-red-950/30 hover:bg-red-900/40 text-red-400 border border-red-900/50 focus:ring-red-500",
+    success: "bg-emerald-950/30 hover:bg-emerald-900/40 text-emerald-400 border border-emerald-900/50 focus:ring-emerald-500",
+    accent: "bg-purple-950/30 hover:bg-purple-900/40 text-purple-400 border border-purple-900/50 focus:ring-purple-500",
+    ghost: "bg-transparent hover:bg-slate-900 text-slate-400 hover:text-slate-100 border border-transparent",
   };
 
   const sizes = {
-    sm: "px-3 py-1.5 text-xs",
-    md: "px-4 py-2 text-sm",
-    lg: "px-5 py-2.5 text-base",
+    sm: "px-3.5 py-1.5 text-xs font-mono uppercase tracking-wider",
+    md: "px-4.5 py-2 text-xs font-mono uppercase tracking-wider",
+    lg: "px-5.5 py-2.5 text-sm uppercase tracking-wider",
   };
 
   return (
@@ -42,14 +42,14 @@ export const Button: React.FC<ButtonProps> = ({
       className={`${baseStyle} ${variants[variant]} ${sizes[size]} ${className}`}
       {...props}
     >
-      {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+      {loading && <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />}
       {children}
     </button>
   );
 };
 
 // ==========================================
-// CARD
+// CARD (16-20px radius, subtle border, light glow, dark surface)
 // ==========================================
 interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   title?: string;
@@ -67,14 +67,19 @@ export const Card: React.FC<CardProps> = ({
 }) => {
   return (
     <div
-      className={`bg-slate-900/60 border border-slate-800/80 rounded-lg p-5 shadow-lg ${className}`}
+      className={`bg-[#060a13]/90 border border-slate-900 rounded-2xl p-5.5 shadow-cyber hover:border-slate-800/80 transition-all duration-300 relative ${className}`}
       {...props}
     >
       {(title || subtitle || action) && (
-        <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-800/80">
+        <div className="flex items-center justify-between mb-4.5 pb-3.5 border-b border-slate-900/80">
           <div>
-            {title && <h3 className="text-sm font-bold text-slate-100 uppercase tracking-wider">{title}</h3>}
-            {subtitle && <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>}
+            {title && (
+              <h3 className="text-xs font-bold text-slate-200 uppercase tracking-widest font-mono flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 animate-pulse" />
+                {title}
+              </h3>
+            )}
+            {subtitle && <p className="text-[10px] text-slate-500 font-mono uppercase mt-1 tracking-wider">{subtitle}</p>}
           </div>
           {action && <div>{action}</div>}
         </div>
@@ -85,7 +90,7 @@ export const Card: React.FC<CardProps> = ({
 };
 
 // ==========================================
-// BADGE
+// BADGE (CRITICAL, HIGH, MEDIUM, LOW, INFO)
 // ==========================================
 interface BadgeProps {
   content: string;
@@ -99,17 +104,17 @@ export const Badge: React.FC<BadgeProps> = ({
   className = "",
 }) => {
   const styles = {
-    neutral: "bg-slate-800 text-slate-300 border border-slate-700",
-    info: "bg-blue-950/80 text-blue-400 border border-blue-800/60",
-    success: "bg-emerald-950/80 text-emerald-400 border border-emerald-800/60",
-    warning: "bg-yellow-950/80 text-yellow-400 border border-yellow-800/60",
-    error: "bg-red-950/80 text-red-400 border border-red-800/60",
-    critical: "bg-purple-950/80 text-purple-400 border border-purple-800/60 animate-pulse",
+    neutral: "bg-slate-950/80 text-slate-400 border border-slate-800/80",
+    info: "bg-cyan-950/40 text-cyan-400 border border-cyan-500/30 shadow-[0_0_10px_rgba(6,182,212,0.1)]",
+    success: "bg-emerald-950/40 text-emerald-400 border border-emerald-500/30 shadow-[0_0_10px_rgba(16,185,129,0.1)]",
+    warning: "bg-amber-950/40 text-amber-400 border border-amber-500/30 shadow-[0_0_10px_rgba(245,158,11,0.1)]",
+    error: "bg-red-950/40 text-red-400 border border-red-500/30 shadow-[0_0_10px_rgba(239,68,68,0.1)]",
+    critical: "bg-purple-950/40 text-purple-400 border border-purple-500/30 animate-pulse shadow-[0_0_12px_rgba(168,85,247,0.15)]",
   };
 
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold tracking-wide uppercase ${styles[variant]} ${className}`}
+      className={`inline-flex items-center px-2.5 py-0.5 rounded font-mono text-[9px] font-bold uppercase tracking-widest ${styles[variant]} ${className}`}
     >
       {content}
     </span>
@@ -117,7 +122,7 @@ export const Badge: React.FC<BadgeProps> = ({
 };
 
 // ==========================================
-// INPUT & SELECT
+// INPUT & SELECT (Sleek minimalist glow focus states)
 // ==========================================
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -132,18 +137,18 @@ export const Input: React.FC<InputProps> = ({
   ...props
 }) => {
   return (
-    <div className="w-full mb-4">
+    <div className="w-full mb-4.5">
       {label && (
-        <label htmlFor={id} className="block text-xs font-semibold text-slate-400 mb-1.5 uppercase tracking-wider">
+        <label htmlFor={id} className="block text-[10px] font-bold text-slate-400 mb-1.5 uppercase tracking-widest font-mono">
           {label}
         </label>
       )}
       <input
         id={id}
-        className={`w-full bg-slate-950 border border-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded px-3 py-2 text-sm text-slate-100 placeholder-slate-600 focus:outline-none transition-all ${className}`}
+        className={`w-full bg-[#030611] border border-slate-900 focus:border-cyan-500/60 focus:ring-1 focus:ring-cyan-500/30 rounded-lg px-3.5 py-2 text-xs text-slate-100 placeholder-slate-700 font-mono focus:outline-none transition-all duration-150 ${className}`}
         {...props}
       />
-      {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
+      {error && <p className="text-[10px] text-red-500 mt-1 font-mono uppercase tracking-wider">{error}</p>}
     </div>
   );
 };
@@ -163,15 +168,15 @@ export const Select: React.FC<SelectProps> = ({
   ...props
 }) => {
   return (
-    <div className="w-full mb-4">
+    <div className="w-full mb-4.5">
       {label && (
-        <label htmlFor={id} className="block text-xs font-semibold text-slate-400 mb-1.5 uppercase tracking-wider">
+        <label htmlFor={id} className="block text-[10px] font-bold text-slate-400 mb-1.5 uppercase tracking-widest font-mono">
           {label}
         </label>
       )}
       <select
         id={id}
-        className={`w-full bg-slate-950 border border-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded px-3 py-2 text-sm text-slate-100 focus:outline-none transition-all ${className}`}
+        className={`w-full bg-[#030611] border border-slate-900 focus:border-cyan-500/60 focus:ring-1 focus:ring-cyan-500/30 rounded-lg px-3.5 py-2 text-xs text-slate-100 font-mono focus:outline-none transition-all duration-150 ${className}`}
         {...props}
       >
         {options.map((opt) => (
@@ -180,7 +185,7 @@ export const Select: React.FC<SelectProps> = ({
           </option>
         ))}
       </select>
-      {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
+      {error && <p className="text-[10px] text-red-500 mt-1 font-mono uppercase tracking-wider">{error}</p>}
     </div>
   );
 };
@@ -228,17 +233,20 @@ export const Modal: React.FC<ModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/85 backdrop-blur-sm" onClick={onClose} />
 
-      <div className={`relative bg-slate-900 border border-slate-800 rounded-lg w-full ${sizeClasses[size]} shadow-2xl overflow-hidden flex flex-col max-h-[90vh]`}>
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
-          <h3 className="text-sm font-bold text-slate-200 uppercase tracking-wider">{title}</h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-100 transition-colors p-1 cursor-pointer">
-            <X className="w-5 h-5" />
+      <div className={`relative bg-[#060a13] border border-slate-800 rounded-2xl w-full ${sizeClasses[size]} shadow-[0_0_50px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-150`}>
+        <div className="flex items-center justify-between px-5.5 py-4 border-b border-slate-900 bg-slate-950/20">
+          <h3 className="text-xs font-bold text-slate-200 uppercase tracking-widest font-mono flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 animate-ping" />
+            {title}
+          </h3>
+          <button onClick={onClose} className="text-slate-500 hover:text-slate-100 transition-colors p-1 cursor-pointer">
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-5 overflow-y-auto flex-1">{children}</div>
+        <div className="p-5.5 overflow-y-auto flex-1">{children}</div>
       </div>
     </div>
   );
@@ -263,15 +271,15 @@ export const ConfirmDialog: React.FC<ConfirmProps> = ({
 }) => {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title} size="sm">
-      <div className="text-center p-3">
-        <AlertTriangle className="w-12 h-12 text-yellow-500 mx-auto mb-4" />
-        <p className="text-sm text-slate-300 mb-6">{message}</p>
-        <div className="flex items-center justify-center gap-3">
+      <div className="text-center p-3 font-mono">
+        <AlertTriangle className="w-10 h-10 text-red-500 mx-auto mb-4 animate-pulse" />
+        <p className="text-xs text-slate-300 mb-6 leading-relaxed uppercase">{message}</p>
+        <div className="flex items-center justify-center gap-3.5">
           <Button variant="ghost" onClick={onClose} disabled={loading}>
             Cancel
           </Button>
           <Button variant="danger" onClick={onConfirm} loading={loading}>
-            Confirm Delete
+            Purge data
           </Button>
         </div>
       </div>
@@ -286,9 +294,9 @@ export const LoadingState: React.FC<{ message?: string }> = ({
   message = "Loading Command Center state...",
 }) => {
   return (
-    <div className="flex flex-col items-center justify-center p-12 text-center">
-      <Loader2 className="w-10 h-10 text-blue-500 animate-spin mb-4" />
-      <p className="text-sm text-slate-400">{message}</p>
+    <div className="flex flex-col items-center justify-center p-12 text-center font-mono">
+      <Loader2 className="w-8 h-8 text-cyan-500 animate-spin mb-4" />
+      <p className="text-xs text-cyan-500/80 uppercase tracking-widest animate-pulse">{message}</p>
     </div>
   );
 };
@@ -299,10 +307,10 @@ export const EmptyState: React.FC<{ title: string; message: string; action?: Rea
   action,
 }) => {
   return (
-    <div className="border border-dashed border-slate-800 rounded-lg p-10 text-center flex flex-col items-center justify-center bg-slate-900/30">
-      <Info className="w-10 h-10 text-slate-600 mb-3" />
-      <h4 className="text-sm font-bold text-slate-300 mb-1">{title}</h4>
-      <p className="text-xs text-slate-500 max-w-sm mb-5 leading-relaxed">{message}</p>
+    <div className="border border-dashed border-slate-800 rounded-2xl p-10 text-center flex flex-col items-center justify-center bg-slate-950/20 font-mono">
+      <Info className="w-8 h-8 text-slate-600 mb-3" />
+      <h4 className="text-xs font-bold text-slate-300 mb-1 uppercase tracking-wider">{title}</h4>
+      <p className="text-[10px] text-slate-500 max-w-sm mb-5 leading-relaxed uppercase">{message}</p>
       {action && <div>{action}</div>}
     </div>
   );
@@ -313,10 +321,10 @@ export const ErrorState: React.FC<{ message: string; retry?: () => void }> = ({
   retry,
 }) => {
   return (
-    <div className="border border-red-900 bg-red-950/20 rounded-lg p-6 text-center flex flex-col items-center justify-center max-w-xl mx-auto my-6">
-      <AlertTriangle className="w-10 h-10 text-red-500 mb-3" />
-      <h4 className="text-sm font-bold text-red-400 mb-1">Load Failure</h4>
-      <p className="text-xs text-red-300 mb-4">{message}</p>
+    <div className="border border-red-900 bg-red-950/15 rounded-2xl p-6 text-center flex flex-col items-center justify-center max-w-xl mx-auto my-6 font-mono">
+      <AlertTriangle className="w-8 h-8 text-red-500 mb-3" />
+      <h4 className="text-xs font-bold text-red-400 mb-1 uppercase tracking-wider">Telemetry Link Failure</h4>
+      <p className="text-[10px] text-red-300/80 mb-4 uppercase">{message}</p>
       {retry && (
         <Button variant="danger" size="sm" onClick={retry}>
           Retry Connection
@@ -364,31 +372,31 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none">
+      <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none font-mono">
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`flex items-start justify-between p-4 rounded-md shadow-2xl border pointer-events-auto ${
+            className={`flex items-start justify-between p-4 rounded-xl shadow-[0_0_30px_rgba(0,0,0,0.6)] border pointer-events-auto ${
               t.type === "success"
-                ? "bg-slate-900 border-emerald-500 text-emerald-400"
+                ? "bg-[#060a13] border-emerald-500/30 text-emerald-400"
                 : t.type === "error"
-                ? "bg-slate-900 border-red-500 text-red-400"
-                : "bg-slate-900 border-blue-500 text-blue-400"
+                ? "bg-[#060a13] border-red-500/30 text-red-400"
+                : "bg-[#060a13] border-cyan-500/30 text-cyan-400"
             }`}
           >
             <div className="flex items-center gap-2.5">
               {t.type === "success" ? (
-                <CheckCircle className="w-4 h-4 shrink-0 text-emerald-400" />
+                <CheckCircle className="w-4 h-4 shrink-0 text-emerald-400 animate-pulse" />
               ) : t.type === "error" ? (
-                <AlertTriangle className="w-4 h-4 shrink-0 text-red-400" />
+                <AlertTriangle className="w-4 h-4 shrink-0 text-red-400 animate-bounce" />
               ) : (
-                <Info className="w-4 h-4 shrink-0 text-blue-400" />
+                <Info className="w-4 h-4 shrink-0 text-cyan-400 animate-pulse" />
               )}
-              <span className="text-xs font-semibold leading-normal">{t.message}</span>
+              <span className="text-[10px] font-bold leading-normal uppercase tracking-wider">{t.message}</span>
             </div>
             <button
               onClick={() => removeToast(t.id)}
-              className="text-slate-400 hover:text-slate-100 transition-colors ml-4 cursor-pointer"
+              className="text-slate-500 hover:text-slate-100 transition-colors ml-4 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
