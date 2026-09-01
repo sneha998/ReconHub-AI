@@ -88,10 +88,17 @@ const getTargetById = async (req, res) => {
 
 const createTarget = async (req, res) => {
   try {
-    const { programId, domain, type, scope, status, notes } = req.body;
+    const { programId, domain, type, scope, status, notes, authorizationConfirmed } = req.body;
 
     if (!programId || !domain) {
       return res.status(400).json({ message: "programId and domain are required" });
+    }
+
+    if (authorizationConfirmed !== true) {
+      return res.status(400).json({
+        message: "You must confirm ownership or explicit authorization before adding a target.",
+        errorCode: "AUTHORIZATION_REQUIRED",
+      });
     }
 
     if (mongoose.connection.readyState !== 1) {
@@ -108,6 +115,7 @@ const createTarget = async (req, res) => {
         scope: scope || "In-Scope",
         status: status || "Active",
         notes: notes || "",
+        authorizationConfirmed: true,
         createdAt: new Date(),
       };
 
@@ -138,6 +146,7 @@ const createTarget = async (req, res) => {
       scope: scope || "In-Scope",
       status: status || "Active",
       notes: notes || "",
+      authorizationConfirmed: true,
     });
 
     await ActivityLog.create({

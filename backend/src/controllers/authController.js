@@ -2,6 +2,7 @@ const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const User = require("../models/User");
+const Notification = require("../models/Notification");
 const memDb = require("../db/memDb");
 
 const generateToken = (id) => {
@@ -59,6 +60,18 @@ const register = async (req, res) => {
       role: role || "researcher",
       avatar: avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${name}`,
     });
+
+    try {
+      await Notification.create({
+        userId: user._id,
+        title: "Welcome to ReconHub AI",
+        message: "Your command center is online. Begin by deploying a target program.",
+        type: "SYSTEM",
+        link: "/programs",
+      });
+    } catch (e) {
+      console.error("Welcome notification creation failed:", e.message);
+    }
 
     res.status(201).json({
       _id: user._id,

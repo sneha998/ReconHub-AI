@@ -8,9 +8,9 @@ export default {
   theme: {
     extend: {
       colors: {
-        border: "hsl(240 5.9% 90%)",
-        input: "hsl(240 5.9% 90%)",
-        ring: "hsl(240 5.9% 10%)",
+        border: "hsl(240 5.9% 15%)",
+        input: "hsl(240 5.9% 15%)",
+        ring: "hsl(217 91% 60%)",
         background: "hsl(240 10% 3.9%)",
         foreground: "hsl(0 0% 98%)",
         primary: {
@@ -33,7 +33,35 @@ export default {
           DEFAULT: "#111827",
           foreground: "#f9fafb",
         }
-      }
+      },
+      fontFamily: {
+        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        mono: ['JetBrains Mono', 'Fira Code', 'SF Mono', 'Cascadia Code', 'Consolas', 'monospace'],
+      },
+      borderRadius: {
+        lg: '0.75rem',
+        md: 'calc(var(--radius) - 2px)',
+        sm: 'calc(var(--radius) - 4px)',
+      },
+      keyframes: {
+        'fade-in': {
+          '0%': { opacity: '0' },
+          '100%': { opacity: '1' },
+        },
+        'slide-in-from-left': {
+          '0%': { transform: 'translateX(-100%)' },
+          '100%': { transform: 'translateX(0)' },
+        },
+        'slide-in-from-right': {
+          '0%': { transform: 'translateX(100%)' },
+          '100%': { transform: 'translateX(0)' },
+        },
+      },
+      animation: {
+        'fade-in': 'fade-in 0.2s ease-out',
+        'slide-in-from-left': 'slide-in-from-left 0.2s ease-out',
+        'slide-in-from-right': 'slide-in-from-right 0.2s ease-out',
+      },
     },
   },
   plugins: [],

@@ -9,6 +9,7 @@ const ReconRecord = require("./src/models/ReconRecord");
 const Finding = require("./src/models/Finding");
 const Report = require("./src/models/Report");
 const ActivityLog = require("./src/models/ActivityLog");
+const Notification = require("./src/models/Notification");
 
 const seedDatabase = async () => {
   try {
@@ -430,6 +431,36 @@ const seedDatabase = async () => {
       description: `Imported recon data for target "acme.com". Processed 25 entries (Unique: 18, Duplicates: 7).`,
     });
     console.log("Activity logs seeded.");
+
+    // 8. Seed Notifications
+    console.log("Seeding notifications...");
+    await Notification.create({
+      userId: admin._id,
+      title: "Welcome to ReconHub AI",
+      message: "Your command center is operational. Begin by deploying target programs.",
+      type: "SYSTEM",
+      read: true,
+      link: "/programs",
+    });
+
+    await Notification.create({
+      userId: researcher._id,
+      title: "Critical Finding Detected",
+      message: "New Critical-severity finding created: SQL Injection in Search Endpoint.",
+      type: "FINDING_CREATED",
+      read: false,
+      link: "/findings",
+    });
+
+    await Notification.create({
+      userId: researcher._id,
+      title: "AI Report Compiled",
+      message: "Vulnerability report generated for finding SQL Injection in Search Endpoint.",
+      type: "REPORT_SAVED",
+      read: false,
+      link: "/reports",
+    });
+    console.log("Notifications seeded.");
 
     console.log("Database seeded successfully!");
     await mongoose.disconnect();

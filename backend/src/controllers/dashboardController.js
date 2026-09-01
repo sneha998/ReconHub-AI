@@ -18,6 +18,15 @@ const getDashboardStats = async (req, res) => {
       const criticalFindings = memDb.findings.filter(f => f.severity === "Critical").length;
       const reportsGenerated = memDb.reports.length;
 
+      let totalBounties = 0;
+      memDb.programs.forEach(p => {
+        const rangeStr = p.rewardRange || "";
+        const numbers = rangeStr.match(/\d+/g);
+        if (numbers && numbers.length > 0) {
+          totalBounties += Math.max(...numbers.map(Number));
+        }
+      });
+
       // 2. In-Memory Charts
 
       // Chart 1: Recon Activity last 7 days
@@ -110,6 +119,7 @@ const getDashboardStats = async (req, res) => {
           openFindings,
           criticalFindings,
           reportsGenerated,
+          totalBounties,
         },
         charts: {
           activityOverTime: chartActivityOverTime,
@@ -129,6 +139,18 @@ const getDashboardStats = async (req, res) => {
     const openFindings = await Finding.countDocuments({ status: { $nin: ["Resolved", "Closed"] } });
     const criticalFindings = await Finding.countDocuments({ severity: "Critical" });
     const reportsGenerated = await Report.countDocuments();
+
+    // Compute total bounties from reward ranges (simple heuristic)
+    let totalBounties = 0;
+    const allPrograms = await Program.find({});
+    for (const prog of allPrograms) {
+      const rangeStr = prog.rewardRange || "";
+      const numbers = rangeStr.match(/\d+/g);
+      if (numbers && numbers.length > 0) {
+        const maxNum = Math.max(...numbers.map(Number));
+        totalBounties += maxNum;
+      }
+    }
 
     // 2. Charts Calculations
 
@@ -239,6 +261,7 @@ const getDashboardStats = async (req, res) => {
         openFindings,
         criticalFindings,
         reportsGenerated,
+        totalBounties,
       },
       charts: {
         activityOverTime: chartActivityOverTime,

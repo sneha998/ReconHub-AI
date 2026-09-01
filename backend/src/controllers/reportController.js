@@ -3,7 +3,7 @@ const Report = require("../models/Report");
 const Finding = require("../models/Finding");
 const ActivityLog = require("../models/ActivityLog");
 const memDb = require("../db/memDb");
-const axios = require("axios");
+const reportService = require("../services/reportService");
 
 const generateReport = async (req, res) => {
   try {
@@ -52,105 +52,12 @@ const generateReport = async (req, res) => {
       programId = finding.programId ? finding.programId._id : null;
     }
 
-    let reportContent = "";
-    let isAIGenerated = false;
-
-    // Check if OpenAI API Key is configured
-    const apiKey = process.env.OPENAI_API_KEY;
-
-    if (apiKey && apiKey.trim() !== "" && apiKey !== "YOUR_OPENAI_API_KEY") {
-      try {
-        const response = await axios.post(
-          "https://api.openai.com/v1/chat/completions",
-          {
-            model: "gpt-4o-mini",
-            messages: [
-              {
-                role: "system",
-                content: "You are an expert Cybersecurity Architect and Bug Bounty Reporter.",
-              },
-              {
-                role: "user",
-                content: `Generate a professional vulnerability report suitable for a bug bounty submission based on the following authenticated finding details.
-
-Finding Details:
-- Title: ${finding.title}
-- Program: ${programName}
-- Target Asset: ${targetDomain} (${targetType})
-- Severity: ${finding.severity}
-- Description: ${finding.description || "No description provided."}
-- Impact: ${finding.impact || "Evidence not provided."}
-- Evidence: ${finding.evidence || "Evidence not provided."}
-- Affected Endpoint: ${finding.affectedEndpoint || "Evidence not provided."}
-- Reproduction Steps: ${finding.reproductionSteps || "Evidence not provided."}
-- Remediation: ${finding.remediation || "Evidence not provided."}
-
-Instructions:
-1. Generate the report in highly professional Markdown format.
-2. Structure the report exactly with these sections:
-   - # Executive Summary
-   - ## Vulnerability Description
-   - ## Severity & Technical Impact
-   - ## Affected Assets
-   - ## Evidence
-   - ## Detailed Steps to Reproduce
-   - ## Remediation & Mitigation
-   - ## References & Resources
-3. Crucial rule: DO NOT fabricate any evidence, CVEs, payloads, URLs, screenshots, or vulnerability claims. If any detail (e.g. Evidence, Impact, or Reproduction Steps) is missing or empty, explicitly output "Evidence not provided." in that section.
-4. Keep the tone technical, objective, and clear.`,
-              },
-            ],
-            temperature: 0.2,
-          },
-          {
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${apiKey}`,
-            },
-            timeout: 10000,
-          }
-        );
-
-        reportContent = response.data.choices[0].message.content;
-        isAIGenerated = true;
-      } catch (apiError) {
-        console.error("OpenAI API call failed, falling back to local generation:", apiError.message);
-      }
-    }
-
-    // Fallback static high-quality template generator (if API key is missing or failed)
-    if (!reportContent) {
-      reportContent = `
-# Executive Summary
-This report describes a security vulnerability identified in **${programName}** affecting the asset **${targetDomain}**. A **${finding.severity}** severity finding was discovered during authorized security assessments.
-
-## Vulnerability Description
-${finding.description || "No description provided."}
-
-## Severity & Technical Impact
-- **Severity**: ${finding.severity}
-- **Impact**: ${finding.impact || "Evidence not provided."}
-
-## Affected Assets
-- **Domain/IP/URL**: ${targetDomain} (${targetType})
-- **Affected Endpoint**: ${finding.affectedEndpoint || "Evidence not provided."}
-
-## Evidence
-${finding.evidence || "Evidence not provided."}
-
-## Detailed Steps to Reproduce
-${finding.reproductionSteps || "Evidence not provided."}
-
-## Remediation & Mitigation
-${finding.remediation || "Evidence not provided."}
-
-## References & Resources
-- OWASP Top 10 Reference
-- Standard Vendor Remediation Guidelines
-- *Report generated via ReconHub AI Command Center.*
-`;
-      isAIGenerated = false;
-    }
+    const { content: reportContent, isAIGenerated } = await reportService.generate(
+      finding,
+      programName,
+      targetDomain,
+      targetType
+    );
 
     if (mongoose.connection.readyState !== 1) {
       const report = {
@@ -175,7 +82,7 @@ ${finding.remediation || "Evidence not provided."}
         programId,
         targetId,
         userId: req.user ? req.user._id : null,
-        description: `Vulnerability report generated for finding "${finding.title}" in-memory (${isAIGenerated ? "AI Generated" : "Template Generated"}).`,
+        description: `Vulnerability report generated for finding "${finding.title}" (${isAIGenerated ? "AI Generated" : "Template Generated"}).`,
         timestamp: new Date(),
       });
 
@@ -185,8 +92,8 @@ ${finding.remediation || "Evidence not provided."}
     const report = await Report.create({
       title,
       findingId: finding._id,
-      targetId: finding.targetId._id,
-      programId: finding.programId._id,
+      targetId,
+      programId,
       vulnerabilityType: finding.title,
       severity: finding.severity,
       reportContent,
@@ -196,8 +103,8 @@ ${finding.remediation || "Evidence not provided."}
 
     await ActivityLog.create({
       eventType: "report_generated",
-      programId: finding.programId._id,
-      targetId: finding.targetId._id,
+      programId,
+      targetId,
       userId: req.user ? req.user._id : null,
       description: `Vulnerability report generated for finding "${finding.title}" (${isAIGenerated ? "AI Generated" : "Template Generated"}).`,
     });
@@ -376,10 +283,34 @@ const deleteReport = async (req, res) => {
   }
 };
 
+const exportReport = async (req, res) => {
+  try {
+    let report;
+    if (mongoose.connection.readyState !== 1) {
+      report = memDb.reports.find(r => r._id === req.params.id);
+      if (!report) {
+        return res.status(404).json({ message: "Report not found" });
+      }
+    } else {
+      report = await Report.findById(req.params.id);
+      if (!report) {
+        return res.status(404).json({ message: "Report not found" });
+      }
+    }
+
+    res.setHeader("Content-Type", "text/markdown");
+    res.setHeader("Content-Disposition", `attachment; filename="${report.title.replace(/[^a-z0-9]+/gi, "_").toLowerCase()}.md"`);
+    res.status(200).send(report.reportContent || "");
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 module.exports = {
   generateReport,
   getReports,
   getReportById,
   updateReport,
   deleteReport,
+  exportReport,
 };

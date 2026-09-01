@@ -16,6 +16,7 @@ interface Target {
   scope: "In-Scope" | "Out-of-Scope";
   status: "Active" | "Monitored" | "Archived";
   notes?: string;
+  authorizationConfirmed?: boolean;
   createdAt: string;
 }
 
@@ -51,6 +52,7 @@ export const Targets: React.FC = () => {
   const [scope, setScope] = useState<"In-Scope" | "Out-of-Scope">("In-Scope");
   const [status, setStatus] = useState<"Active" | "Monitored" | "Archived">("Active");
   const [notes, setNotes] = useState("");
+  const [authorizationConfirmed, setAuthorizationConfirmed] = useState(false);
 
   // Search/Filters
   const [search, setSearch] = useState("");
@@ -114,6 +116,7 @@ export const Targets: React.FC = () => {
     setScope("In-Scope");
     setStatus("Active");
     setNotes("");
+    setAuthorizationConfirmed(false);
     setIsAddOpen(true);
   };
 
@@ -121,6 +124,10 @@ export const Targets: React.FC = () => {
     e.preventDefault();
     if (!programId) {
       toast("Deploy a program profile node first.", "error");
+      return;
+    }
+    if (!authorizationConfirmed) {
+      toast("Confirm target ownership or authorization before continuing.", "error");
       return;
     }
     try {
@@ -131,6 +138,7 @@ export const Targets: React.FC = () => {
         scope,
         status,
         notes,
+        authorizationConfirmed,
       });
       fetchTargets();
       setIsAddOpen(false);
@@ -421,7 +429,19 @@ export const Targets: React.FC = () => {
             />
           </div>
 
-          <Button type="submit" className="w-full font-bold uppercase tracking-wider text-xs py-2.5">
+          <label className="flex items-start gap-3 rounded border border-amber-900/60 bg-amber-950/20 p-3 text-xs text-slate-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={authorizationConfirmed}
+              onChange={(e) => setAuthorizationConfirmed(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-cyan-500"
+            />
+            <span>
+              I confirm that I own this target or have explicit authorization to test it. ReconHub only accepts authorized and educational-lab targets.
+            </span>
+          </label>
+
+          <Button type="submit" disabled={!authorizationConfirmed} className="w-full font-bold uppercase tracking-wider text-xs py-2.5">
             Catalog Target Asset
           </Button>
         </form>

@@ -1,37 +1,16 @@
 import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import api from "../services/api";
-import { Card, LoadingState, ErrorState, Badge } from "../components/UI";
-import {
-  FolderKanban,
-  Target as TargetIcon,
-  Globe2,
-  Bug,
-  ShieldAlert,
-  FileSpreadsheet,
-  Activity,
-  History,
-} from "lucide-react";
-import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  Tooltip,
-  PieChart,
-  Pie,
-  Cell,
-  BarChart,
-  Bar,
-} from "recharts";
+import { Card, LoadingState } from "../components/UI";
+import { Shield, Target, DollarSign, Plus, Globe, Scan, AlertTriangle, ChevronRight, Bug, FileText, TrendingUp } from "lucide-react";
 
-interface Stats {
-  totalPrograms: number;
-  activeTargets: number;
-  subdomainsDiscovered: number;
-  openFindings: number;
-  criticalFindings: number;
-  reportsGenerated: number;
+interface Program {
+  _id: string;
+  name: string;
+  platform: string;
+  scope?: string;
+  rewardRange?: string;
+  status: "Active" | "Paused" | "Archived";
 }
 
 interface ActivityLog {
@@ -39,181 +18,311 @@ interface ActivityLog {
   eventType: string;
   timestamp: string;
   description: string;
+  programId?: { name: string };
 }
-
-interface Charts {
-  activityOverTime: { date: string; scans: number }[];
-  severityDistribution: { name: string; value: number }[];
-  findingsByTarget: { name: string; findings: number }[];
-  programStatus: { name: string; value: number }[];
-  reconTypeDistribution: { name: string; value: number }[];
-}
-
-const COLORS = ["#ef4444", "#f97316", "#eab308", "#3b82f6", "#10b981", "#8b5cf6"];
 
 export const Dashboard: React.FC = () => {
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [charts, setCharts] = useState<Charts | null>(null);
-  const [recentLogs, setRecentLogs] = useState<ActivityLog[]>([]);
+  const [programs, setPrograms] = useState<Program[]>([]);
+  const [activities, setActivities] = useState<ActivityLog[]>([]);
+  const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
 
-  const fetchStats = async () => {
+  const fetchData = async () => {
     try {
       setLoading(true);
-      setError("");
-      const res = await api.get("/dashboard/stats");
-      setStats(res.data.stats);
-      setCharts(res.data.charts);
-      setRecentLogs(res.data.recentActivity || []);
+      const [progRes, statsRes, actRes] = await Promise.allSettled([
+        api.get("/programs"),
+        api.get("/dashboard/stats"),
+        api.get("/activity"),
+      ]);
+
+      if (progRes.status === "fulfilled") {
+        setPrograms(progRes.value.data.slice(0, 6));
+      }
+      if (statsRes.status === "fulfilled") {
+        setStats(statsRes.value.data.stats);
+      }
+      if (actRes.status === "fulfilled") {
+        setActivities(actRes.value.data.slice(0, 20));
+      }
     } catch (err: any) {
-      console.error("Dashboard error:", err);
-      setError("Telemetry stream disconnected. Please verify connection to the backend node.");
+      console.error(err);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchStats();
+    fetchData();
   }, []);
 
-  if (loading) return <LoadingState message="Connecting to telemetry stream. Syncing indicators..." />;
-  if (error || !stats || !charts) return <ErrorState message={error} retry={fetchStats} />;
+  const activeTargets = stats?.activeTargets ?? programs.filter((p) => p.status === "Active").length;
+  const bugsTriaged = stats?.openFindings ?? 0;
+  const criticalFindings = stats?.criticalFindings ?? 0;
+  const totalBounties = stats?.totalBounties ? `$${stats.totalBounties.toLocaleString()}` : "$0";
+  const totalAssets = stats?.subdomainsDiscovered ?? 0;
+  const totalPrograms = stats?.totalPrograms ?? programs.length;
+  const totalReports = stats?.reportsGenerated ?? 0;
 
-  const kpis = [
-    { name: "Total Programs", value: stats.totalPrograms, icon: FolderKanban, color: "text-blue-500", bg: "bg-blue-950/20" },
-    { name: "Active Targets", value: stats.activeTargets, icon: TargetIcon, color: "text-emerald-500", bg: "bg-emerald-950/20" },
-    { name: "Subdomains", value: stats.subdomainsDiscovered, icon: Globe2, color: "text-teal-500", bg: "bg-teal-950/20" },
-    { name: "Open Findings", value: stats.openFindings, icon: Bug, color: "text-amber-500", bg: "bg-amber-950/20" },
-    { name: "Critical Findings", value: stats.criticalFindings, icon: ShieldAlert, color: "text-purple-500", bg: "bg-purple-950/20" },
-    { name: "Reports Created", value: stats.reportsGenerated, icon: FileSpreadsheet, color: "text-pink-500", bg: "bg-pink-950/20" },
-  ];
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case "Active":
+        return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-950/40 text-emerald-400 border border-emerald-800/60"><span className="w-1 h-1 rounded-full bg-emerald-500" />Active</span>;
+      case "Paused":
+        return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-950/40 text-amber-400 border border-amber-800/60"><span className="w-1 h-1 rounded-full bg-amber-500" />Paused</span>;
+      default:
+        return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-800 text-slate-400 border border-slate-700">Archived</span>;
+    }
+  };
+
+  const getEventColor = (type: string) => {
+    if (type.includes("recon") || type.includes("discovery") || type.includes("subdomain")) return "text-blue-400 border-blue-500/30";
+    if (type.includes("scan") || type.includes("import")) return "text-emerald-400 border-emerald-500/30";
+    if (type.includes("finding") || type.includes("critical") || type.includes("alert")) return "text-red-400 border-red-500/30";
+    if (type.includes("report")) return "text-purple-400 border-purple-500/30";
+    return "text-slate-400 border-slate-700";
+  };
+
+  const getEventLabel = (type: string) => {
+    if (type.includes("recon") || type.includes("discovery") || type.includes("subdomain")) return "Discovery";
+    if (type.includes("scan") || type.includes("import")) return "Scan";
+    if (type.includes("finding")) return "Finding";
+    if (type.includes("report")) return "Report";
+    if (type.includes("critical") || type.includes("alert")) return "Alert";
+    if (type.includes("program_created")) return "Program";
+    if (type.includes("target")) return "Target";
+    return "System";
+  };
+
+  const getEventIcon = (type: string) => {
+    if (type.includes("recon") || type.includes("discovery") || type.includes("subdomain")) return <Globe className="w-3.5 h-3.5" />;
+    if (type.includes("scan") || type.includes("import")) return <Scan className="w-3.5 h-3.5" />;
+    if (type.includes("finding")) return <Bug className="w-3.5 h-3.5" />;
+    if (type.includes("report")) return <FileText className="w-3.5 h-3.5" />;
+    if (type.includes("critical") || type.includes("alert")) return <AlertTriangle className="w-3.5 h-3.5" />;
+    return <Target className="w-3.5 h-3.5" />;
+  };
+
+  if (loading) return <LoadingState message="Connecting to command center..." />;
 
   return (
     <div className="space-y-6">
-      {/* HEADER TITLE */}
-      <div className="flex items-center justify-between border-b border-slate-900 pb-4">
+      {/* HEADER */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-900 pb-5">
         <div>
-          <h1 className="text-xl font-extrabold uppercase tracking-wider text-slate-100 flex items-center gap-2">
-            <Activity className="w-5 h-5 text-blue-500" /> Command Dashboard
+          <h1 className="text-2xl font-extrabold uppercase tracking-wider text-slate-100 flex items-center gap-2">
+            <Shield className="w-6 h-6 text-blue-500" />
+            Command Center
           </h1>
-          <p className="text-xs text-slate-500 font-mono">WORKSPACE MONITORING AND TELEMETRY STREAM STATUS: LOGGED IN</p>
+          <p className="text-xs text-slate-500 mt-1 font-mono tracking-wide">
+            Live reconnaissance-to-reporting workspace
+          </p>
         </div>
-        <div className="text-right">
-          <Badge content="Uplink Safe" variant="success" />
+        <div className="flex items-center gap-3">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-950/40 text-emerald-400 border border-emerald-800/60">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            System Online
+          </span>
         </div>
       </div>
 
-      {/* KPI GRID */}
-      <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
-        {kpis.map((kpi) => (
-          <Card key={kpi.name} className="flex flex-col justify-between py-4 px-4 hover:border-slate-700 transition-colors">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] text-slate-400 font-mono uppercase tracking-widest">{kpi.name}</span>
-              <div className={`${kpi.bg} p-1.5 rounded`}>
-                <kpi.icon className={`w-4 h-4 ${kpi.color}`} />
+      {/* METRIC CARDS - row 1 */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="group hover:border-blue-500/40 transition-colors">
+          <div className="flex items-start justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-lg bg-blue-950/30 border border-blue-900/40">
+                <Target className="w-5 h-5 text-blue-400" />
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Active Targets</p>
+                <p className="text-3xl font-bold text-slate-100 mt-1 font-mono tracking-tight">{String(activeTargets).padStart(2, "0")}</p>
               </div>
             </div>
-            <div className="mt-4">
-              <span className="text-2xl font-bold tracking-tight text-slate-100 font-mono">{kpi.value}</span>
-            </div>
-          </Card>
-        ))}
-      </div>
-
-      {/* CHART SECTION GRID */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* CHART 1: Recon Activity */}
-        <Card title="Recon Telemetry Feed" subtitle="Subdomain discovery timeline (Last 7 Days)" className="col-span-1 lg:col-span-2">
-          <div className="h-64 mt-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={charts.activityOverTime}>
-                <defs>
-                  <linearGradient id="colorScans" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <XAxis dataKey="date" stroke="#475569" fontSize={10} tickLine={false} />
-                <YAxis stroke="#475569" fontSize={10} tickLine={false} />
-                <Tooltip contentStyle={{ backgroundColor: "#0f172a", borderColor: "#334155" }} />
-                <Area type="monotone" dataKey="scans" stroke="#3b82f6" fillOpacity={1} fill="url(#colorScans)" strokeWidth={2} isAnimationActive={false} />
-              </AreaChart>
-            </ResponsiveContainer>
           </div>
+          <p className="text-[10px] text-slate-500 mt-3 font-mono uppercase tracking-wider">
+            {totalPrograms} program{totalPrograms === 1 ? "" : "s"} deployed
+          </p>
         </Card>
 
-        {/* CHART 2: Severity Distribution */}
-        <Card title="Vulnerability Severity" subtitle="Criticality distribution Breakdown">
-          <div className="h-64 flex flex-col items-center justify-center">
-            <ResponsiveContainer width="100%" height="80%">
-              <PieChart>
-                <Pie
-                  data={charts.severityDistribution.filter(d => d.value > 0)}
-                  innerRadius={60}
-                  outerRadius={80}
-                  paddingAngle={5}
-                  dataKey="value"
-                  isAnimationActive={false}
-                >
-                  {charts.severityDistribution.map((_, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip contentStyle={{ backgroundColor: "#0f172a", borderColor: "#334155" }} />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 mt-2 text-[10px] font-mono">
-              {charts.severityDistribution.map((entry, index) => (
-                <div key={entry.name} className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
-                  <span className="text-slate-400">{entry.name}: {entry.value}</span>
-                </div>
-              ))}
+        <Card className="group hover:border-emerald-500/40 transition-colors">
+          <div className="flex items-start justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-lg bg-emerald-950/30 border border-emerald-900/40">
+                <Shield className="w-5 h-5 text-emerald-400" />
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Bugs Triaged</p>
+                <p className="text-3xl font-bold text-slate-100 mt-1 font-mono tracking-tight">{String(bugsTriaged).padStart(2, "0")}</p>
+              </div>
             </div>
           </div>
+          <p className="text-[10px] text-slate-500 mt-3 font-mono uppercase tracking-wider">
+            {criticalFindings} critical pending
+          </p>
+        </Card>
+
+        <Card className="group hover:border-red-500/40 transition-colors">
+          <div className="flex items-start justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-lg bg-red-950/30 border border-red-900/40">
+                <AlertTriangle className="w-5 h-5 text-red-400" />
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Critical Findings</p>
+                <p className="text-3xl font-bold text-slate-100 mt-1 font-mono tracking-tight">{String(criticalFindings).padStart(2, "0")}</p>
+              </div>
+            </div>
+          </div>
+          <p className="text-[10px] text-slate-500 mt-3 font-mono uppercase tracking-wider">
+            Requiring immediate triage
+          </p>
+        </Card>
+
+        <Card className="group hover:border-amber-500/40 transition-colors">
+          <div className="flex items-start justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-lg bg-amber-950/30 border border-amber-900/40">
+                <DollarSign className="w-5 h-5 text-amber-400" />
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Bounty Tracked</p>
+                <p className="text-3xl font-bold text-slate-100 mt-1 font-mono tracking-tight">{totalBounties}</p>
+              </div>
+            </div>
+          </div>
+          <p className="text-[10px] text-slate-500 mt-3 font-mono uppercase tracking-wider">
+            Across active programs
+          </p>
         </Card>
       </div>
 
-      {/* LOWER GRID: Findings by target & Recent Activities */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* CHART 3: Findings by Target */}
-        <Card title="Telemetry Hotspots" subtitle="Findings count on critical assets (Top 5)" className="col-span-1 lg:col-span-2">
-          <div className="h-64 mt-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={charts.findingsByTarget}>
-                <XAxis dataKey="name" stroke="#475569" fontSize={10} tickLine={false} />
-                <YAxis stroke="#475569" fontSize={10} tickLine={false} />
-                <Tooltip contentStyle={{ backgroundColor: "#0f172a", borderColor: "#334155" }} />
-                <Bar dataKey="findings" fill="#10b981" radius={[4, 4, 0, 0]} barSize={36} isAnimationActive={false} />
-              </BarChart>
-            </ResponsiveContainer>
+      {/* METRIC CARDS - row 2 */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card>
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded bg-blue-950/30 border border-blue-900/40">
+              <Globe className="w-4 h-4 text-blue-400" />
+            </div>
+            <div>
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Assets Discovered</p>
+              <p className="text-xl font-bold text-slate-100 font-mono">{totalAssets}</p>
+            </div>
           </div>
         </Card>
+        <Card>
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded bg-emerald-950/30 border border-emerald-900/40">
+              <FileText className="w-4 h-4 text-emerald-400" />
+            </div>
+            <div>
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Reports Generated</p>
+              <p className="text-xl font-bold text-slate-100 font-mono">{totalReports}</p>
+            </div>
+          </div>
+        </Card>
+        <Card>
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded bg-purple-950/30 border border-purple-900/40">
+              <TrendingUp className="w-4 h-4 text-purple-400" />
+            </div>
+            <div>
+              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Recon Engine</p>
+              <p className="text-xl font-bold text-emerald-400 font-mono">READY</p>
+            </div>
+          </div>
+        </Card>
+      </div>
 
-        {/* RECENT INTEL FEED */}
-        <Card title="Live Intel Feed" subtitle="Real-time security log updates" action={
-          <History className="w-4 h-4 text-slate-500 animate-pulse" />
+      {/* TWO COLUMN LAYOUT */}
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        {/* LEFT: PROGRAM TRACKER */}
+        <Card title="Program Tracker" subtitle="Manage your active security testing scopes" action={
+          <Link to="/programs">
+            <button className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer border border-transparent">
+              <Plus className="w-3.5 h-3.5" /> Add Program
+            </button>
+          </Link>
         }>
-          <div className="space-y-3.5 max-h-64 overflow-y-auto pr-1">
-            {recentLogs.length === 0 ? (
-              <p className="text-xs text-slate-500 font-mono">No telemetry events logged yet.</p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+              <thead>
+                <tr className="border-b border-slate-800/80">
+                  <th className="py-2.5 px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider">Program Name</th>
+                  <th className="py-2.5 px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider hidden md:table-cell">Platform</th>
+                  <th className="py-2.5 px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider hidden lg:table-cell">Scope</th>
+                  <th className="py-2.5 px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider hidden sm:table-cell">Reward</th>
+                  <th className="py-2.5 px-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {programs.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-10 text-center text-xs text-slate-500">
+                      No programs deployed yet. Add your first target to get started.
+                    </td>
+                  </tr>
+                ) : (
+                  programs.map((prog) => (
+                    <tr key={prog._id} className="border-b border-slate-900/50 hover:bg-slate-900/30 transition-colors">
+                      <td className="py-3 px-3 text-xs font-semibold text-slate-200 uppercase tracking-wider">
+                        <Link to={`/targets/${prog._id}`} className="hover:text-blue-400 transition-colors">
+                          {prog.name}
+                        </Link>
+                      </td>
+                      <td className="py-3 px-3 text-xs text-slate-400 font-mono hidden md:table-cell">{prog.platform}</td>
+                      <td className="py-3 px-3 text-xs text-slate-400 font-mono hidden lg:table-cell">{prog.scope || "—"}</td>
+                      <td className="py-3 px-3 text-xs text-slate-400 font-mono hidden sm:table-cell">{prog.rewardRange || "—"}</td>
+                      <td className="py-3 px-3 text-right">{getStatusBadge(prog.status)}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+
+        {/* RIGHT: LIVE INTEL FEED */}
+        <Card title="Live Intel Feed" subtitle="Real-time reconnaissance updates" className="xl:col-span-2">
+          <div className="space-y-0">
+            {activities.length === 0 ? (
+              <div className="py-12 text-center">
+                <p className="text-xs text-slate-500 font-mono">No intel events logged yet.</p>
+              </div>
             ) : (
-              recentLogs.map((log) => (
-                <div key={log._id} className="border-l-2 border-blue-500/80 pl-3 py-0.5 space-y-1 bg-slate-950/30 rounded-r">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono font-semibold uppercase text-blue-400 tracking-wider">
-                      {log.eventType.replace("_", " ")}
-                    </span>
-                    <span className="text-[9px] text-slate-600 font-mono">
-                      {new Date(log.timestamp).toLocaleTimeString()}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-300 leading-normal font-sans">{log.description}</p>
+              <div className="relative">
+                <div className="absolute left-[19px] top-3 bottom-3 w-px bg-slate-800/80" />
+                <div className="space-y-5">
+                  {activities.slice(0, 8).map((log) => (
+                    <div key={log._id} className="relative flex gap-4">
+                      <div className="relative z-10 mt-1">
+                        <div className={`w-8 h-8 rounded-full border flex items-center justify-center bg-slate-900 ${getEventColor(log.eventType)}`}>
+                          {getEventIcon(log.eventType)}
+                        </div>
+                      </div>
+                      <div className="flex-1 pb-5 border-b border-slate-900/50 last:border-0">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                            {getEventLabel(log.eventType)}
+                          </span>
+                          <span className="text-[10px] text-slate-600 font-mono">
+                            {new Date(log.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-300 leading-relaxed font-sans">{log.description}</p>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))
+              </div>
             )}
+          </div>
+          <div className="mt-4 pt-3 border-t border-slate-800/80">
+            <Link to="/activity">
+              <button className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-blue-400 transition-colors font-mono uppercase tracking-wider cursor-pointer">
+                View All Activity Log <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </Link>
           </div>
         </Card>
       </div>

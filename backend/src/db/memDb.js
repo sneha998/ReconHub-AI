@@ -9,6 +9,7 @@ const memDb = {
   findings: [],
   reports: [],
   activityLogs: [],
+  notifications: [],
 };
 
 // Seed initial admin user

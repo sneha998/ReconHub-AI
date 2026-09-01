@@ -22,11 +22,11 @@ export const Button: React.FC<ButtonProps> = ({
   const baseStyle = "inline-flex items-center justify-center font-medium rounded transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-slate-900 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer";
 
   const variants = {
-    primary: "bg-blue-600 hover:bg-blue-500 text-white focus:ring-blue-500 border border-transparent",
-    secondary: "bg-slate-900 hover:bg-slate-800 text-slate-100 border border-slate-800 focus:ring-slate-500",
-    danger: "bg-red-600 hover:bg-red-500 text-white focus:ring-red-500 border border-transparent",
-    success: "bg-emerald-600 hover:bg-emerald-500 text-white focus:ring-emerald-500 border border-transparent",
-    accent: "bg-teal-600 hover:bg-teal-500 text-white focus:ring-teal-500 border border-transparent",
+    primary: "bg-emerald-600 hover:bg-emerald-500 text-[#04110D] focus:ring-emerald-500 border border-transparent",
+    secondary: "bg-slate-900 hover:bg-slate-800 text-slate-100 border border-slate-700 focus:ring-blue-500",
+    danger: "bg-red-950 hover:bg-red-900 text-red-300 border border-red-900 focus:ring-red-500",
+    success: "bg-emerald-600 hover:bg-emerald-500 text-[#04110D] focus:ring-emerald-500 border border-transparent",
+    accent: "bg-blue-600 hover:bg-blue-500 text-white focus:ring-blue-500 border border-transparent",
     ghost: "bg-transparent hover:bg-slate-800 text-slate-300 focus:ring-slate-500 border border-transparent",
   };
 
@@ -364,7 +364,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none">
+      <div className="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 max-w-sm w-full pointer-events-none">
         {toasts.map((t) => (
           <div
             key={t.id}
@@ -396,5 +396,159 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         ))}
       </div>
     </ToastContext.Provider>
+  );
+};
+
+// ==========================================
+// SLIDER
+// ==========================================
+interface SliderProps {
+  label?: string;
+  value: number;
+  onChange: (val: number) => void;
+  min?: number;
+  max?: number;
+  className?: string;
+  id?: string;
+}
+
+export const Slider: React.FC<SliderProps> = ({ label, value, onChange, min = 0, max = 10, className = "", id }) => {
+  return (
+    <div className={`w-full mb-4 ${className}`}>
+      {(label || value !== undefined) && (
+        <div className="flex items-center justify-between mb-1.5">
+          {label && <label htmlFor={id} className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{label}</label>}
+          <span className="text-xs font-mono text-blue-400 tabular-nums">{value}</span>
+        </div>
+      )}
+      <input
+        id={id}
+        type="range"
+        min={min}
+        max={max}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-blue-500 hover:accent-blue-400"
+      />
+    </div>
+  );
+};
+
+// ==========================================
+// TABS
+// ==========================================
+interface Tab {
+  key: string;
+  label: string;
+  icon?: React.ReactNode;
+}
+
+interface TabsProps {
+  tabs: Tab[];
+  activeTab: string;
+  onChange: (key: string) => void;
+}
+
+export const Tabs: React.FC<TabsProps> = ({ tabs, activeTab, onChange }) => {
+  return (
+    <div className="flex items-center gap-1 border-b border-slate-800/80 overflow-x-auto">
+      {tabs.map((tab) => (
+        <button
+          key={tab.key}
+          onClick={() => onChange(tab.key)}
+          className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
+            activeTab === tab.key
+              ? "text-blue-400 border-b-2 border-blue-500 bg-blue-950/10"
+              : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/40 border-b-2 border-transparent"
+          }`}
+        >
+          {tab.icon}
+          {tab.label}
+        </button>
+      ))}
+    </div>
+  );
+};
+
+// ==========================================
+// DATA TABLE
+// ==========================================
+interface Column<T> {
+  key: string;
+  header: string;
+  render?: (row: T) => React.ReactNode;
+}
+
+interface DataTableProps<T> {
+  columns: Column<T>[];
+  data: T[];
+  keyExtractor: (row: T) => string;
+  onRowClick?: (row: T) => void;
+  selectedId?: string;
+  emptyMessage?: string;
+}
+
+export function DataTable<T>({ columns, data, keyExtractor, onRowClick, selectedId, emptyMessage = "No data available" }: DataTableProps<T>) {
+  return (
+    <div className="overflow-x-auto rounded-lg border border-slate-800/80">
+      <table className="w-full text-left">
+        <thead>
+          <tr className="border-b border-slate-800/80 bg-slate-950/40">
+            {columns.map((col) => (
+              <th key={col.key} className="py-3 px-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">{col.header}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {data.length === 0 ? (
+            <tr>
+              <td colSpan={columns.length} className="py-10 text-center text-xs text-slate-500">
+                {emptyMessage}
+              </td>
+            </tr>
+          ) : (
+            data.map((row) => (
+              <tr
+                key={keyExtractor(row)}
+                onClick={() => onRowClick?.(row)}
+                className={`border-b border-slate-900/50 transition-colors ${
+                  onRowClick ? "cursor-pointer hover:bg-slate-900/40" : ""
+                } ${selectedId === keyExtractor(row) ? "bg-blue-950/20" : ""}`}
+              >
+                {columns.map((col) => (
+                  <td key={col.key} className="py-3 px-4 text-xs text-slate-300 align-middle">
+                    {col.render ? col.render(row) : (row as any)[col.key]}
+                  </td>
+                ))}
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// ==========================================
+// RISK SLIDER GROUP
+// ==========================================
+interface RiskSlidersProps {
+  values: {
+    confidentiality: number;
+    integrity: number;
+    availability: number;
+    exploitability: number;
+  };
+  onChange: (key: string, val: number) => void;
+}
+
+export const RiskSliders: React.FC<RiskSlidersProps> = ({ values, onChange }) => {
+  return (
+    <div className="space-y-2">
+      <Slider label="Impact on Confidentiality" value={values.confidentiality} onChange={(val) => onChange("confidentiality", val)} />
+      <Slider label="Impact on Integrity" value={values.integrity} onChange={(val) => onChange("integrity", val)} />
+      <Slider label="Impact on Availability" value={values.availability} onChange={(val) => onChange("availability", val)} />
+      <Slider label="Exploitability" value={values.exploitability} onChange={(val) => onChange("exploitability", val)} />
+    </div>
   );
 };

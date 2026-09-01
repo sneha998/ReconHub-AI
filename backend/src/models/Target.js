@@ -31,6 +31,11 @@ const targetSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    authorizationConfirmed: {
+      type: Boolean,
+      required: true,
+      default: false,
+    },
   },
   {
     timestamps: true,

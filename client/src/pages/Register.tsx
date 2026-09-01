@@ -34,7 +34,7 @@ export const Register: React.FC = () => {
 
       login(token, userData);
       toast("Registration Succeeded. System Access Activated.");
-      navigate("/");
+      navigate("/dashboard");
     } catch (err: any) {
       console.error("Registration failure:", err);
       setErrorMsg(err.response?.data?.message || "Registration Failed. Node could not be registered.");

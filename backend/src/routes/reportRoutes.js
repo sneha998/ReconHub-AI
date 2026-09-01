@@ -7,6 +7,7 @@ const {
   getReportById,
   updateReport,
   deleteReport,
+  exportReport,
 } = require("../controllers/reportController");
 
 router.route("/")
@@ -18,5 +19,7 @@ router.route("/:id")
   .get(protect, getReportById)
   .put(protect, updateReport)
   .delete(protect, deleteReport);
+
+router.get("/:id/export", protect, exportReport);
 
 module.exports = router;

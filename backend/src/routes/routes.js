@@ -9,8 +9,11 @@ const findingRoutes = require("./findingRoutes");
 const dashboardRoutes = require("./dashboardRoutes");
 const activityRoutes = require("./activityRoutes");
 const reportRoutes = require("./reportRoutes");
+const notificationRoutes = require("./notificationRoutes");
+const cveRoutes = require("./cveRoutes");
+const searchRoutes = require("./searchRoutes");
+const aiRoutes = require("./aiRoutes");
 
-// Mount main routers
 router.use("/auth", authRoutes);
 router.use("/programs", programRoutes);
 router.use("/targets", targetRoutes);
@@ -19,5 +22,9 @@ router.use("/findings", findingRoutes);
 router.use("/dashboard", dashboardRoutes);
 router.use("/activity", activityRoutes);
 router.use("/reports", reportRoutes);
+router.use("/notifications", notificationRoutes);
+router.use("/cve", cveRoutes);
+router.use("/search", searchRoutes);
+router.use("/ai", aiRoutes);
 
 module.exports = router;

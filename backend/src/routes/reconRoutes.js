@@ -5,6 +5,7 @@ const { protect } = require("../middleware/auth");
 const {
   uploadRecon,
   getReconByTarget,
+  getReconByProgram,
   deleteReconRecord,
   sanitizeInput,
 } = require("../controllers/reconController");
@@ -19,6 +20,7 @@ const upload = multer({
 
 router.post("/upload", protect, upload.single("file"), uploadRecon);
 router.post("/sanitize", protect, sanitizeInput);
+router.get("/program/:programId", protect, getReconByProgram);
 router.get("/:targetId", protect, getReconByTarget);
 router.delete("/:id", protect, deleteReconRecord);
 

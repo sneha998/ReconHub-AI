@@ -4,26 +4,10 @@ const Target = require("../models/Target");
 const Program = require("../models/Program");
 const ActivityLog = require("../models/ActivityLog");
 const memDb = require("../db/memDb");
+const { sanitizeRaw, determineType } = require("../services/sanitizerService");
 
-// Helpers for validation
-const DOMAIN_REGEX = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9][a-z0-9-]{0,61}[a-z0-9]$/i;
-const IP_REGEX = /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
-const URL_REGEX = /^https?:\/\/(?:www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b(?:[-a-zA-Z0-9()@:%_\+.~#?&//=]*)$/i;
-
-const isValidEntry = (str) => {
-  return DOMAIN_REGEX.test(str) || IP_REGEX.test(str) || URL_REGEX.test(str);
-};
-
-const determineType = (str) => {
-  if (IP_REGEX.test(str)) return "IP";
-  if (URL_REGEX.test(str)) return "URL";
-  return "Subdomain";
-};
-
-// Generic parser function
 const parseRawData = (content, filename = "") => {
   let rawEntries = [];
-
   const isJSON = filename.endsWith(".json") || content.trim().startsWith("[") || content.trim().startsWith("{");
   const isCSV = filename.endsWith(".csv");
 
@@ -55,35 +39,19 @@ const parseRawData = (content, filename = "") => {
   } else {
     rawEntries = content.split(/[\n,\s]+/);
   }
-
   rawEntries = rawEntries.map(s => s.trim()).filter(Boolean);
-
-  let validEntries = [];
-  let invalidCount = 0;
-
-  rawEntries.forEach(entry => {
-    let clean = entry.replace(/^(https?:\/\/)?(www\.)?/, "").split("/")[0].split(":")[0];
-    if (isValidEntry(entry)) {
-      validEntries.push(entry);
-    } else if (isValidEntry(clean)) {
-      validEntries.push(clean);
-    } else {
-      invalidCount++;
-    }
-  });
-
-  const totalRaw = rawEntries.length;
-  const uniqueEntriesSet = new Set(validEntries.map(e => e.toLowerCase()));
-  const uniqueEntries = Array.from(uniqueEntriesSet);
-  const duplicatesRemoved = totalRaw - uniqueEntries.length - invalidCount;
-
+  const combined = rawEntries.join("\n");
+  const result = sanitizeRaw(combined);
   return {
     rawEntries,
-    uniqueEntries,
-    duplicatesRemoved,
-    invalidCount,
-    totalRaw,
-    uniqueCount: uniqueEntries.length,
+    uniqueEntries: result.cleaned,
+    duplicatesRemoved: result.duplicatesRemoved,
+    invalidCount: result.invalidCount,
+    totalRaw: result.rawEntries,
+    uniqueCount: result.uniqueEntries,
+    domains: result.domains,
+    ips: result.ips,
+    urls: result.urls,
   };
 };
 
@@ -275,6 +243,21 @@ const deleteReconRecord = async (req, res) => {
   }
 };
 
+const getReconByProgram = async (req, res) => {
+  try {
+    if (mongoose.connection.readyState !== 1) {
+      const records = memDb.reconRecords.filter(r => r.programId === req.params.programId);
+      records.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      return res.status(200).json(records);
+    }
+
+    const records = await ReconRecord.find({ programId: req.params.programId }).sort({ createdAt: -1 });
+    res.status(200).json(records);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 const sanitizeInput = async (req, res) => {
   try {
     const { rawText } = req.body;
@@ -286,11 +269,15 @@ const sanitizeInput = async (req, res) => {
 
     res.status(200).json({
       cleaned: stats.uniqueEntries,
+      categorized: { domains: [], ips: [], urls: [] },
       stats: {
         rawEntries: stats.totalRaw,
         uniqueEntries: stats.uniqueCount,
         duplicatesRemoved: stats.duplicatesRemoved,
         invalidCount: stats.invalidCount,
+        domains: stats.domains,
+        ips: stats.ips,
+        urls: stats.urls,
       }
     });
   } catch (error) {
@@ -302,6 +289,7 @@ const sanitizeInput = async (req, res) => {
 module.exports = {
   uploadRecon,
   getReconByTarget,
+  getReconByProgram,
   deleteReconRecord,
   sanitizeInput,
 };

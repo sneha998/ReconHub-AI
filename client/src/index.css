@@ -1,27 +1,169 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
-@layer base {
-  body {
-    background-color: #030712; /* slate-950 */
-    color: #f8fafc; /* slate-50 */
-    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+@theme {
+  --color-background: 240 10% 3.9%;
+  --color-foreground: 0 0% 98%;
+  --color-card: 240 10% 5.5%;
+  --color-card-foreground: 0 0% 98%;
+  --color-primary: 217 91% 60%;
+  --color-primary-foreground: 0 0% 100%;
+  --color-secondary: 240 5.9% 10%;
+  --color-secondary-foreground: 0 0% 98%;
+  --color-muted: 240 5.9% 15%;
+  --color-muted-foreground: 240 5% 64.9%;
+  --color-accent: 160 84% 39%;
+  --color-accent-foreground: 0 0% 100%;
+  --color-destructive: 0 84% 60%;
+  --color-destructive-foreground: 0 0% 100%;
+  --color-border: 240 5.9% 15%;
+  --color-input: 240 5.9% 15%;
+  --color-ring: 217 91% 60%;
+  --radius-lg: 0.75rem;
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
+
+  --animate-fade-in: fade-in 0.2s ease-out;
+  --animate-slide-in-from-left: slide-in-from-left 0.2s ease-out;
+  --animate-slide-in-from-right: slide-in-from-right 0.2s ease-out;
+
+  @keyframes fade-in {
+    0% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+  @keyframes slide-in-from-left {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(0); }
+  }
+  @keyframes slide-in-from-right {
+    0% { transform: translateX(100%); }
+    100% { transform: translateX(0); }
   }
 }
 
-/* Custom scrollbars for cybersecurity SaaS feel */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+@layer base {
+  :root {
+    --background: 240 10% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 240 10% 5.5%;
+    --card-foreground: 0 0% 98%;
+    --popover: 240 10% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 217 91% 60%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 5.9% 10%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 240 5.9% 15%;
+    --muted-foreground: 240 5% 64.9%;
+    --accent: 160 84% 39%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 240 5.9% 15%;
+    --input: 240 5.9% 15%;
+    --ring: 217 91% 60%;
+    --radius: 0.75rem;
+  }
+
+  body {
+    background-color: #070b11;
+    color: #d8e1ec;
+    background-image: linear-gradient(rgba(34, 168, 255, .025) 1px, transparent 1px), linear-gradient(90deg, rgba(34, 168, 255, .025) 1px, transparent 1px);
+    background-size: 48px 48px;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #29405a #070b11;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #070b11;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #29405a;
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #39536c;
+  }
 }
-::-webkit-scrollbar-track {
-  background: #0b0f19;
+
+/* Premium SOC theme: preserves the existing UI structure while applying the
+   dark security-research color system consistently across all components. */
+@layer utilities {
+  body .bg-slate-950, body [class~="bg-[#030712]"], body [class~="bg-[#020617]"], body [class~="bg-[#05070a]"] { background-color: #070b11 !important; }
+  body .bg-slate-900, body [class~="bg-[#0b1118]"], body [class~="bg-[#080b10]"], body [class~="bg-[#0d1117]"] { background-color: #111c2b !important; }
+  body .bg-slate-800 { background-color: #182438 !important; }
+  body .bg-slate-700 { background-color: #29405a !important; }
+  body [class~="bg-slate-900/60"], body [class~="bg-slate-900/80"], body [class~="bg-slate-950/40"], body [class~="bg-slate-950/20"] { background-color: rgba(17, 28, 43, .92) !important; }
+  body [class~="bg-slate-900/50"], body [class~="bg-slate-900/30"], body [class~="bg-slate-900/20"] { background-color: rgba(17, 28, 43, .72) !important; }
+
+  body .border-slate-950, body .border-slate-900, body .border-slate-800 { border-color: #1c2a3b !important; }
+  body .border-slate-700 { border-color: #29405a !important; }
+  body .text-slate-100 { color: #e6edf5 !important; }
+  body .text-slate-200 { color: #d8e1ec !important; }
+  body .text-slate-300 { color: #b8c7d8 !important; }
+  body .text-slate-400 { color: #8494aa !important; }
+  body .text-slate-500 { color: #62738a !important; }
+  body .text-slate-600, body .text-slate-700 { color: #46566b !important; }
+
+  body .bg-blue-600 { background-color: #10343c !important; }
+  body .bg-blue-500 { background-color: #1684d4 !important; }
+  body .text-blue-500, body .text-blue-400 { color: #39b9ff !important; }
+  body .border-blue-500 { border-color: #168bd4 !important; }
+  body .bg-emerald-600 { background-color: #00b985 !important; color: #04110d !important; }
+  body .text-emerald-400 { color: #10d6a0 !important; }
+  body .border-emerald-800 { border-color: #087a60 !important; }
+
+  body .shadow-lg, body .shadow-2xl { box-shadow: 0 10px 28px rgba(0, 0, 0, .22) !important; }
+  body .hover\:bg-slate-900:hover, body .hover\:bg-slate-800:hover { background-color: #152438 !important; }
+  body .hover\:border-slate-800:hover, body .hover\:border-slate-700:hover { border-color: #29405a !important; }
+  body .hover\:text-slate-100:hover, body .hover\:text-slate-200:hover { color: #e6edf5 !important; }
 }
-::-webkit-scrollbar-thumb {
-  background: #1e293b;
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+
+@layer components {
+  .glass-panel {
+    @apply bg-slate-900/60 border border-slate-800/80 rounded-xl;
+  }
+
+  .status-pill {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider;
+  }
+
+  .section-header {
+    @apply flex items-center justify-between mb-4 pb-2 border-b border-slate-800/80;
+  }
+
+  .section-title {
+    @apply text-sm font-bold text-slate-100 uppercase tracking-wider;
+  }
+
+  .section-subtitle {
+    @apply text-xs text-slate-400 mt-0.5;
+  }
+
+  .field-label {
+    @apply block text-xs font-semibold text-slate-400 mb-1.5 uppercase tracking-wider;
+  }
+
+  .terminal-input {
+    @apply w-full bg-slate-950 border border-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded px-3 py-2 text-sm text-slate-100 placeholder-slate-600 focus:outline-none transition-all font-mono;
+  }
+
+  .terminal-textarea {
+    @apply w-full bg-slate-950 border border-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded px-3 py-2 text-sm text-slate-100 placeholder-slate-600 focus:outline-none transition-all font-mono resize-y;
+  }
 }
