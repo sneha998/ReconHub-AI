@@ -15,7 +15,7 @@ connectDB();
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "https://recon-hub-ai.vercel.app/",
+    origin: process.env.CLIENT_URL || "https://recon-hub-ai.vercel.app",
     credentials: true,
   })
 );
